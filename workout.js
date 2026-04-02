@@ -118,8 +118,9 @@ let state;
 let activeDay;
 let activeCard = null;
 let cardSets   = {};  // { [exerciseName]: [{weight, reps, done}] }
-let menuTarget = null;
-let notesTimer = null;
+let menuTarget      = null;
+let notesTimer      = null;
+let serverSaveTimer = null;
 
 // ─── Persistence ─────────────────────────────────────────────────────────────
 
@@ -136,7 +137,24 @@ function loadState() {
 }
 
 function persist() {
+  // Always write to localStorage immediately — zero latency, works offline
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  // Debounce server write: coalesces rapid changes (set checkoffs, etc.)
+  clearTimeout(serverSaveTimer);
+  serverSaveTimer = setTimeout(saveToServer, 1200);
+}
+
+async function saveToServer() {
+  try {
+    await fetch('/api/data', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ data: state }),
+      keepalive: true  // completes even if the page is closed immediately after
+    });
+  } catch (_) {
+    // Silent — localStorage already has the data, will sync next time
+  }
 }
 
 // ─── Day Logic ────────────────────────────────────────────────────────────────
@@ -605,11 +623,30 @@ function showToast(msg) {
 
 // ─── Init ─────────────────────────────────────────────────────────────────────
 
-state     = loadState();
-activeDay = computeActiveDay();  // fully automatic — no user input needed
-
 document.getElementById('header-date').textContent = new Date().toLocaleDateString('en-US', {
   weekday: 'long', month: 'short', day: 'numeric'
 });
 
-render();
+(async () => {
+  // 1. Render immediately from localStorage — instant, no flash
+  state     = loadState();
+  activeDay = computeActiveDay();
+  render();
+
+  // 2. Fetch authoritative state from Upstash in the background
+  try {
+    const res = await fetch('/api/data', { cache: 'no-store' });
+    if (res.ok) {
+      const { data } = await res.json();
+      if (data && JSON.stringify(data) !== JSON.stringify(state)) {
+        // Server has newer/different data — update and re-render silently
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        state     = data;
+        activeDay = computeActiveDay();
+        render();
+      }
+    }
+  } catch (_) {
+    // Offline or Vercel cold-start — localStorage state already rendered, nothing to do
+  }
+})();
