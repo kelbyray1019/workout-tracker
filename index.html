@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <title>Workout Tracker</title>
+  <link rel="stylesheet" href="workout.css">
+</head>
+<body>
+  <div class="app">
+
+    <header class="header">
+      <div class="header-top">
+        <h1>Workout</h1>
+        <span id="header-date" class="header-date"></span>
+      </div>
+      <div class="day-display">
+      <div class="day-left">
+        <div class="day-main-row">
+          <span id="day-label" class="current-day-label"></span>
+          <span class="day-auto-badge">auto-selected</span>
+        </div>
+        <div id="day-preview-text" class="day-preview-text"></div>
+      </div>
+      <button id="day-switch-btn" class="day-switch-btn"></button>
+    </div>
+    </header>
+
+    <div id="progress-area" class="progress-area"></div>
+
+    <div id="warmup-banner" class="warmup-banner" style="display:none">
+      <div class="warmup-left">
+        <div class="warmup-title">🔥 Warm up first</div>
+        <div class="warmup-sub">5–10 min cardio + 1–2 light warm-up sets before your working weight</div>
+      </div>
+      <button class="warmup-dismiss" id="warmup-dismiss-btn">Got it</button>
+    </div>
+
+    <main class="exercise-list" id="exercise-list"></main>
+
+  </div>
+
+  <!-- Context Menu -->
+  <div class="context-menu" id="context-menu">
+    <button id="menu-history-btn">View History</button>
+  </div>
+
+  <!-- Overlay -->
+  <div class="overlay" id="overlay"></div>
+
+  <!-- History Modal -->
+  <div class="modal" id="history-modal">
+    <div class="modal-header">
+      <h2 id="history-title"></h2>
+      <button class="modal-close" id="history-modal-close">×</button>
+    </div>
+    <div class="modal-body" id="history-body"></div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script src="workout.js"></script>
+</body>
+</html>
