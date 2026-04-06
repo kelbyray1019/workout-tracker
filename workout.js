@@ -310,12 +310,10 @@ function durationHTML() {
       <button class="dur-btn" data-a="duration" data-v="20-30">
         <div class="dur-time">20–30</div>
         <div class="dur-unit">minutes</div>
-        <div class="dur-detail">4 muscle groups + cardio warmup</div>
       </button>
       <button class="dur-btn" data-a="duration" data-v="45-60">
         <div class="dur-time">45–60</div>
         <div class="dur-unit">minutes</div>
-        <div class="dur-detail">Full body · all 12 muscle groups + cardio</div>
       </button>
     </div>
   </div>

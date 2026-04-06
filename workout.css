@@ -351,6 +351,8 @@ body {
   display: flex;
   align-items: center;
   gap: 7px;
+  overflow: hidden;
+  min-width: 0;
 }
 
 .set-n {
@@ -381,8 +383,8 @@ body {
 .inp::-webkit-inner-spin-button { -webkit-appearance: none; }
 .inp:focus { border-color: var(--accent); }
 
-.inp-w { flex: 1.5; }
-.inp-r { flex: 1; }
+.inp-w { flex: 1.5; min-width: 0; }
+.inp-r { flex: 1; min-width: 0; }
 
 .set-x {
   font-family: 'Barlow Condensed', sans-serif;
