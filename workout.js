@@ -1,652 +1,708 @@
 'use strict';
 
-// ─── Routine Definition ───────────────────────────────────────────────────────
+// ─── Exercise Database ────────────────────────────────────────────────────────
 
-const ROUTINE = {
-  A: [
-    { name: 'Leg Press',                   setsMin: 3, setsMax: 3, repsMin: 8,  repsMax: 12 },
-    { name: 'Smith / Machine Chest Press', setsMin: 3, setsMax: 3, repsMin: 8,  repsMax: 10 },
-    { name: 'Lat Pulldown',                setsMin: 3, setsMax: 3, repsMin: 8,  repsMax: 10 },
-    { name: 'Seated Leg Curl',             setsMin: 2, setsMax: 3, repsMin: 10, repsMax: 12 },
-    { name: 'Cable Triceps Pushdown',      setsMin: 2, setsMax: 2, repsMin: 10, repsMax: 12 },
-    { name: 'Dumbbell Lateral Raise',      setsMin: 2, setsMax: 2, repsMin: 10, repsMax: 12 },
-    { name: 'Back Extension',              setsMin: 2, setsMax: 2, repsMin: 10, repsMax: 12 },
-  ],
-  B: [
-    { name: 'Leg Press',                   setsMin: 3, setsMax: 3, repsMin: 10, repsMax: 12 },
-    { name: 'Machine Shoulder Press',      setsMin: 3, setsMax: 3, repsMin: 8,  repsMax: 10 },
-    { name: 'Cable Row',                   setsMin: 3, setsMax: 3, repsMin: 10, repsMax: 12 },
-    { name: 'Pec Fly / Cable Chest Press', setsMin: 2, setsMax: 3, repsMin: 10, repsMax: 12 },
-    { name: 'Machine Biceps Curl',         setsMin: 2, setsMax: 2, repsMin: 10, repsMax: 12 },
-    { name: 'Calf Raise',                  setsMin: 3, setsMax: 3, repsMin: 12, repsMax: 15 },
-    { name: 'Core (Plank / Cable)',        setsMin: 2, setsMax: 3, repsMin: null, repsMax: null },
-  ]
+const DB = {
+  chest: {
+    gym:  ['Machine Chest Press','Smith Machine Bench Press','Pec Fly Machine','Incline Chest Press Machine','Cable Chest Fly','Supine Press Machine'],
+    home: ['Push-Ups','Dumbbell Chest Press','Dumbbell Chest Fly','Incline Push-Ups']
+  },
+  biceps: {
+    gym:  ['Machine Biceps Curl','Dependent Curl Machine','Cable Biceps Curl','Dumbbell Hammer Curl','Chin-Up Assist Machine'],
+    home: ['Dumbbell Biceps Curl','Dumbbell Hammer Curl','Concentration Curl']
+  },
+  triceps: {
+    gym:  ['Triceps Press Machine','Cable Triceps Pressdown','Triceps Extension Machine','Overhead Cable Triceps Extension','Dip Assist Machine'],
+    home: ['Diamond Push-Ups','Dumbbell Overhead Triceps Extension','Dumbbell Kickback']
+  },
+  lats: {
+    gym:  ['Lat Pulldown Machine','Cable Lat Pulldown','Chin-Up Assist Machine','Cable Straight-Arm Pulldown'],
+    home: ['Pull-Ups','Dumbbell Single-Arm Row','Dumbbell Pullover']
+  },
+  upperBack: {
+    gym:  ['Seated Row Machine','Cable Low Row','Rear Delt Machine','Cable Face Pull'],
+    home: ['Dumbbell Single-Arm Row','Dumbbell Bent-Over Row','Dumbbell Rear Delt Fly']
+  },
+  lowerBack: {
+    gym:  ['Back Extension Machine','Romanian Deadlift Dumbbell','Cable Pull-Through'],
+    home: ['Superman Hold','Romanian Deadlift Dumbbell','Good Morning Bodyweight']
+  },
+  quads: {
+    gym:  ['Leg Press Machine','Leg Extension Machine','Hack Squat Machine','Smith Machine Squat'],
+    home: ['Bodyweight Squat','Dumbbell Goblet Squat','Lunges','Bulgarian Split Squat']
+  },
+  hamstrings: {
+    gym:  ['Seated Leg Curl Machine','Prone Leg Curl Machine','Romanian Deadlift Dumbbell'],
+    home: ['Romanian Deadlift Dumbbell','Single-Leg Hip Hinge','Glute Bridge']
+  },
+  shoulders: {
+    gym:  ['Machine Shoulder Press','Dumbbell Lateral Raise','Cable Lateral Raise','Dumbbell Front Raise'],
+    home: ['Dumbbell Shoulder Press','Dumbbell Lateral Raise','Dumbbell Front Raise']
+  },
+  hips: {
+    gym:  ['Hip Abductor Machine','Hip Adductor Machine','Cable Hip Abduction'],
+    home: ['Side-Lying Hip Abduction','Clamshells','Lateral Band Walk Bodyweight']
+  },
+  abs: {
+    gym:  ['Abdominal Machine','Abdominal Crunch Machine','Cable Crunch','Rotary Torso Machine','Plank'],
+    home: ['Plank','Crunches','Leg Raises','Dead Bug']
+  },
+  calves: {
+    gym:  ['Calf Extension Machine','Seated Calf Machine','Leg Press Calf Raise'],
+    home: ['Standing Calf Raise','Single-Leg Calf Raise']
+  }
 };
 
-// ─── Alternative Exercises ────────────────────────────────────────────────────
-// Planet Fitness friendly: dumbbells, cables, machines. 4-5 per exercise
-// so rotation exposes a new set each week.
-
-const ALTERNATIVES = {
-  'Leg Press': [
-    'Goblet Squat — dumbbell, feet shoulder-width',
-    'Smith Machine Squat — controlled descent',
-    'Hack Squat Machine',
-    'Bulgarian Split Squat — dumbbells, rear foot elevated',
-    'Single-Leg Leg Press — one leg at a time',
-  ],
-  'Smith / Machine Chest Press': [
-    'Dumbbell Flat Bench Press',
-    'Cable Chest Press — low pulley, standing or seated',
-    'Dumbbell Incline Press',
-    'Push-up to Failure — slow tempo, chest to floor',
-  ],
-  'Lat Pulldown': [
-    'Assisted Pull-up Machine — full range of motion',
-    'Cable Straight-Arm Pulldown — keep arms straight',
-    'Single-Arm Cable Row — high pulley, elbow to hip',
-    'Dumbbell Pullover — lying on bench, arc overhead',
-  ],
-  'Seated Leg Curl': [
-    'Lying Leg Curl Machine',
-    'Romanian Deadlift — dumbbells, hip hinge focus',
-    'Cable Pull-Through — low cable between legs',
-    'Single-Leg Curl Machine — isolate each side',
-  ],
-  'Cable Triceps Pushdown': [
-    'Overhead Cable Triceps Extension — face away from stack',
-    'Dumbbell Skull Crusher — lying on bench',
-    'Triceps Dip Machine',
-    'Close-Grip Cable Press — low cable, press overhead',
-  ],
-  'Dumbbell Lateral Raise': [
-    'Cable Lateral Raise — single arm, cross-body',
-    'Machine Lateral Raise',
-    'Single-Arm Cable Lateral Raise — cable at hip height',
-    'Dumbbell Upright Row — elbows flared wide',
-  ],
-  'Back Extension': [
-    'Good Morning — dumbbell on shoulder, hip hinge',
-    'Cable Pull-Through — low cable, squeeze glutes at top',
-    'Romanian Deadlift — dumbbells, slow eccentric',
-    'Reverse Hyperextension Machine',
-  ],
-  'Machine Shoulder Press': [
-    'Dumbbell Shoulder Press — seated or standing',
-    'Arnold Press — dumbbells, rotate palms inward to out',
-    'Cable Shoulder Press — split stance, one arm at a time',
-    'Dumbbell Front Raise — alternating, controlled',
-  ],
-  'Cable Row': [
-    'Single-Arm Dumbbell Row — brace knee on bench',
-    'Chest-Supported Row Machine — removes lower back from equation',
-    'Cable Row — wide grip, elbows flared (hits upper back)',
-    'TRX Row — body weight, adjust angle for difficulty',
-  ],
-  'Pec Fly / Cable Chest Press': [
-    'Dumbbell Fly — slight bend in elbows throughout',
-    'Cable Crossover — high to low, squeeze at center',
-    'Dumbbell Pullover — lying across bench, stretch at top',
-    'Machine Fly — Pec Deck, full range squeeze',
-  ],
-  'Machine Biceps Curl': [
-    'Dumbbell Hammer Curl — neutral grip, both arms',
-    'Cable Biceps Curl — straight bar or rope attachment',
-    'Incline Dumbbell Curl — seated on incline, longer stretch',
-    'Preacher Curl Machine — eliminates shoulder swing',
-  ],
-  'Calf Raise': [
-    'Seated Calf Raise Machine — knees bent, isolates soleus',
-    'Single-Leg Bodyweight Calf Raise — slow 3-second descent',
-    'Leg Press Calf Raise — press with balls of feet at bottom',
-    'Dumbbell Calf Raise — standing, hold dumbbell each hand',
-  ],
-  'Core (Plank / Cable)': [
-    'Cable Woodchop — high to low, rotate through core',
-    'Pallof Press — cable at chest height, resist rotation',
-    'Ab Wheel Rollout — from knees, keep hips tucked',
-    'Dead Bug — opposite arm/leg, lower back pressed to floor',
-    'Cable Crunch — kneeling, pull elbows to knees',
-  ],
+const CARDIO = {
+  gym:  ['Treadmill','Rowing Machine','Elliptical','Exercise Bike','Stair Stepper'],
+  home: ['Jumping Jacks','High Knees','Bodyweight Squat Warm-Up','Marching in Place']
 };
 
-const STORAGE_KEY = 'workoutTracker_v2';
+const ROUTINE_SHORT = ['quads','chest','lats','shoulders','abs'];
+const ROUTINE_LONG  = ['quads','hamstrings','chest','lats','upperBack','shoulders','biceps','triceps','hips','abs','lowerBack','calves'];
+
+const LABELS = {
+  chest:'Chest', biceps:'Biceps', triceps:'Triceps', lats:'Lats',
+  upperBack:'Upper Back', lowerBack:'Lower Back', quads:'Quads',
+  hamstrings:'Hamstrings', shoulders:'Shoulders', hips:'Hips',
+  abs:'Abs', calves:'Calves'
+};
 
 // ─── State ────────────────────────────────────────────────────────────────────
 
-let state;
-let activeDay;
-let activeCard = null;
-let cardSets   = {};  // { [exerciseName]: [{weight, reps, done}] }
-let menuTarget      = null;
-let notesTimer      = null;
-let serverSaveTimer = null;
+const STORAGE_KEY = 'workoutTracker_v3';
+const API_DELAY   = 1200;
+
+let state = {
+  history: {},       // { [exerciseName]: { sessions: [{date, sets, rating, note}] } }
+  workoutLog: [],    // [{date, loc, dur, cardio, exercises, rating, note}]
+  cardioIndex: { gym: 0, home: 0 },
+  exerciseIndex: {}  // { [group_loc]: nextIndex }
+};
+
+let screen   = 'home';
+let session  = null;   // active workout being built
+let hTab     = 'workouts';
+let hMuscle  = null;
+let syncTimer = null;
 
 // ─── Persistence ─────────────────────────────────────────────────────────────
 
-function loadState() {
+function loadLocal() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      const s = JSON.parse(raw);
-      if (!s.notes) s.notes = {};   // migrate older saves
-      return s;
+      const saved = JSON.parse(raw);
+      state = Object.assign(state, saved);
+      // Ensure sub-objects exist
+      if (!state.cardioIndex) state.cardioIndex = { gym: 0, home: 0 };
+      if (!state.exerciseIndex) state.exerciseIndex = {};
+      if (!state.history) state.history = {};
+      if (!state.workoutLog) state.workoutLog = [];
     }
   } catch (_) {}
-  return { history: {}, dayLog: [], warmupDismissed: null, notes: {} };
 }
 
 function persist() {
-  // Always write to localStorage immediately — zero latency, works offline
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  // Debounce server write: coalesces rapid changes (set checkoffs, etc.)
-  clearTimeout(serverSaveTimer);
-  serverSaveTimer = setTimeout(saveToServer, 1200);
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(pushAPI, API_DELAY);
 }
 
-async function saveToServer() {
+async function pushAPI() {
   try {
     await fetch('/api/data', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ data: state }),
-      keepalive: true  // completes even if the page is closed immediately after
+      body: JSON.stringify(state),
+      keepalive: true
     });
-  } catch (_) {
-    // Silent — localStorage already has the data, will sync next time
+  } catch (_) {}
+}
+
+async function pullAPI() {
+  try {
+    const res = await fetch('/api/data', { cache: 'no-store' });
+    if (!res.ok) return;
+    const remote = await res.json();
+    if (!remote || typeof remote !== 'object') return;
+    const merged = mergeState(state, remote);
+    if (JSON.stringify(merged) !== JSON.stringify(state)) {
+      state = merged;
+      persist();
+      if (screen === 'home' || screen === 'history') render();
+    }
+  } catch (_) {}
+}
+
+function mergeState(a, b) {
+  const out = {
+    history: Object.assign({}, a.history),
+    workoutLog: [...(a.workoutLog || [])],
+    cardioIndex: Object.assign({}, a.cardioIndex, b.cardioIndex || {}),
+    exerciseIndex: Object.assign({}, a.exerciseIndex, b.exerciseIndex || {})
+  };
+  // Merge exercise history by date dedup
+  for (const [name, d] of Object.entries(b.history || {})) {
+    if (!out.history[name]) out.history[name] = { sessions: [] };
+    const seen = new Set((out.history[name].sessions || []).map(s => s.date));
+    for (const s of (d.sessions || [])) {
+      if (!seen.has(s.date)) out.history[name].sessions.push(s);
+    }
   }
+  // Merge workout log by date dedup
+  const seenLog = new Set(out.workoutLog.map(w => w.date));
+  for (const e of (b.workoutLog || [])) {
+    if (!seenLog.has(e.date)) out.workoutLog.push(e);
+  }
+  return out;
 }
 
-// ─── Day Logic ────────────────────────────────────────────────────────────────
+// ─── Routine Generation ───────────────────────────────────────────────────────
 
-function todayStr() {
-  return new Date().toISOString().split('T')[0];
+function lastSess(name) {
+  const h = state.history[name];
+  return (h && h.sessions && h.sessions.length) ? h.sessions[h.sessions.length - 1] : null;
 }
 
-/**
- * Auto-selects the correct day:
- * - If today already has a dayLog entry, use that (in-progress session).
- * - Else flip from the most recent logged day (A→B, B→A).
- * - Default to A on first use.
- */
-function computeActiveDay() {
-  const today = todayStr();
-  const todayEntry = state.dayLog.find(e => e.date === today);
-  if (todayEntry) return todayEntry.day;
-  if (!state.dayLog.length) return 'A';
-  return state.dayLog[state.dayLog.length - 1].day === 'A' ? 'B' : 'A';
+function defaultSets(name) {
+  const prev = lastSess(name);
+  if (!prev || !prev.sets || !prev.sets.length) return [{ weight: '', reps: '10' }];
+  const bump = prev.rating === 3 ? 5 : 0;
+  return prev.sets.map(s => ({
+    weight: (s.weight !== '' && s.weight != null) ? String(+s.weight + bump) : '',
+    reps:   String(s.reps || 10)
+  }));
 }
 
-function recordDayIfNeeded() {
-  const today = todayStr();
-  if (state.dayLog.some(e => e.date === today)) return;
-  state.dayLog.push({ date: today, day: activeDay });
-  persist();
+function nextExercise(group, loc) {
+  const pool = DB[group][loc];
+  const key  = `${group}_${loc}`;
+  const idx  = (state.exerciseIndex[key] || 0) % pool.length;
+  state.exerciseIndex[key] = (idx + 1) % pool.length;
+  return { name: pool[idx], poolIdx: idx };
 }
 
-function switchDay() {
-  const other = activeDay === 'A' ? 'B' : 'A';
-  const { logged } = getTodayProgress();
-  if (logged > 0 && !confirm(
-    `Switch to Day ${other}? Your Day ${activeDay} progress is already saved.`
-  )) return;
-  const today = todayStr();
-  state.dayLog = state.dayLog.filter(e => e.date !== today);
-  state.dayLog.push({ date: today, day: other });
-  activeDay  = other;
-  activeCard = null;
-  cardSets   = {};
-  persist();
-  render();
+function buildRoutine(loc, dur) {
+  const groups = dur === '20-30' ? ROUTINE_SHORT : ROUTINE_LONG;
+
+  const cp  = CARDIO[loc];
+  const ci  = (state.cardioIndex[loc] || 0) % cp.length;
+  state.cardioIndex[loc] = (ci + 1) % cp.length;
+
+  const exercises = groups.map(g => {
+    const { name, poolIdx } = nextExercise(g, loc);
+    return { group: g, name, poolIdx, sets: defaultSets(name) };
+  });
+
+  return { loc, dur, cardio: cp[ci], exercises, rating: 0, note: '' };
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-function getDef(name) {
-  return ROUTINE[activeDay].find(e => e.name === name) ?? null;
+function isoNow() { return new Date().toISOString(); }
+
+function fmtDate(iso) {
+  return new Date(iso).toLocaleDateString('en-US', {
+    weekday: 'short', month: 'short', day: 'numeric', year: 'numeric'
+  });
 }
 
-function getLastSession(name) {
-  const sessions = state.history[name]?.sessions ?? [];
-  return sessions.length ? sessions[sessions.length - 1] : null;
+function todayLong() {
+  return new Date().toLocaleDateString('en-US', {
+    weekday: 'long', month: 'long', day: 'numeric'
+  });
 }
 
-function getTodaySession(name) {
-  return (state.history[name]?.sessions ?? []).find(s => s.date === todayStr()) ?? null;
+function starStr(n) {
+  n = n || 0;
+  return '★'.repeat(n) + '☆'.repeat(3 - n);
 }
 
-function shouldIncreaseWeight(name) {
-  const def = getDef(name);
-  if (!def?.repsMax) return false;
-  const last = getLastSession(name);
-  if (!last?.sets?.length) return false;
-  return last.sets.every(s => s.reps >= def.repsMax);
+// Read current input values from workout DOM back into session
+function readDOM() {
+  if (!session) return;
+  session.exercises.forEach((ex, ei) => {
+    const rows = document.querySelectorAll(`.set-row[data-ei="${ei}"]`);
+    if (!rows.length) return;
+    ex.sets = Array.from(rows).map(r => ({
+      weight: r.querySelector('.inp-w').value,
+      reps:   r.querySelector('.inp-r').value || '10'
+    }));
+  });
 }
 
-function formatTarget(def) {
-  const sets = def.setsMin === def.setsMax
-    ? `${def.setsMin} sets`
-    : `${def.setsMin}–${def.setsMax} sets`;
-  if (!def.repsMin) return sets;
-  const reps = def.repsMin === def.repsMax
-    ? `${def.repsMin} reps`
-    : `${def.repsMin}–${def.repsMax} reps`;
-  return `${sets} · ${reps}`;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2800);
 }
 
-function formatLastSession(name) {
-  const last = getLastSession(name);
-  if (!last?.sets?.length) return null;
-  const { sets } = last;
-  const uniqueW = new Set(sets.map(s => s.weight));
-  const uniqueR = new Set(sets.map(s => s.reps));
-  if (uniqueW.size === 1 && uniqueR.size === 1) {
-    return `${sets.length}×${sets[0].reps} @ ${sets[0].weight} lbs`;
-  }
-  return sets.map(s => `${s.weight}×${s.reps}`).join('  ');
-}
-
-function getInitialSets(name) {
-  const def = getDef(name) ?? { setsMin: 3 };
-  const todaySesh = getTodaySession(name);
-  if (todaySesh?.sets?.length) {
-    return todaySesh.sets.map(s => ({ ...s, done: true }));
-  }
-  const last = getLastSession(name);
-  return Array.from({ length: def.setsMin }, (_, i) => ({
-    weight: last?.sets?.[i]?.weight ?? '',
-    reps:   '',
-    done:   false
-  }));
-}
-
-function getTodayProgress() {
-  const today   = todayStr();
-  const routine = ROUTINE[activeDay];
-  const logged  = routine.filter(ex =>
-    (state.history[ex.name]?.sessions ?? []).some(s => s.date === today)
-  ).length;
-  return { logged, total: routine.length };
-}
-
-function getDayPreview(day) {
-  return ROUTINE[day].map(e => e.name.split(' ')[0]).slice(0, 4).join(' · ');
-}
-
-/**
- * Returns 3 alternatives from the pool, rotated by ISO week + total session
- * count so suggestions change over time without being random each load.
- */
-function getAlternatives(name) {
-  const pool = ALTERNATIVES[name] ?? [];
-  if (!pool.length) return [];
-  const show = Math.min(3, pool.length);
-  if (pool.length <= show) return pool;
-
-  const now        = new Date();
-  const weekOfYear = Math.floor((now - new Date(now.getFullYear(), 0, 1)) / 604800000);
-  const totalSessions = Object.values(state.history)
-    .reduce((n, h) => n + (h.sessions?.length ?? 0), 0);
-  const offset = (weekOfYear + totalSessions) % pool.length;
-
-  return Array.from({ length: show }, (_, i) => pool[(offset + i) % pool.length]);
-}
-
-// ─── Render ───────────────────────────────────────────────────────────────────
+// ─── Rendering ────────────────────────────────────────────────────────────────
 
 function render() {
-  renderDayDisplay();
-  renderProgress();
-  renderWarmup();
-  renderExercises();
+  const app = document.getElementById('app');
+  const prevScroll = app.scrollTop;
+  const keepScroll = screen === 'workout' || screen === 'history';
+
+  const map = {
+    home:     homeHTML,
+    duration: durationHTML,
+    workout:  workoutHTML,
+    review:   reviewHTML,
+    history:  historyHTML
+  };
+  app.innerHTML = (map[screen] || (() => ''))();
+
+  if (keepScroll) app.scrollTop = prevScroll;
+  else app.scrollTop = 0;
 }
 
-function renderDayDisplay() {
-  const other = activeDay === 'A' ? 'B' : 'A';
-  document.getElementById('day-label').textContent        = `Day ${activeDay}`;
-  document.getElementById('day-preview-text').textContent = getDayPreview(activeDay);
-  document.getElementById('day-switch-btn').textContent   = `Switch to Day ${other}`;
+// ── Home ──────────────────────────────────────────────────────────────────────
+function homeHTML() {
+  const n = state.workoutLog.length;
+  return `
+<div class="screen home">
+  <div class="home-hd">
+    <div class="home-date">${todayLong()}</div>
+    <div class="home-ttl">WORKOUT<br>TRACKER</div>
+  </div>
+  <div class="home-btns">
+    <button class="loc-btn" data-a="location" data-v="home">
+      <span class="loc-ico">🏠</span>Home
+    </button>
+    <button class="loc-btn" data-a="location" data-v="gym">
+      <span class="loc-ico">🏋</span>Gym
+    </button>
+  </div>
+  <div class="home-ft">
+    <button class="link-btn" data-a="history">
+      View History${n ? ` (${n})` : ''}
+    </button>
+  </div>
+</div>`;
 }
 
-function renderProgress() {
-  const { logged, total } = getTodayProgress();
-  const el = document.getElementById('progress-area');
-  if (logged === total && total > 0) {
-    el.innerHTML = `<div class="progress-complete">🎉 Workout complete — great work!</div>`;
-    return;
-  }
-  const pct = total ? Math.round((logged / total) * 100) : 0;
-  el.innerHTML = `
-    <div class="progress-text">${logged} of ${total} exercises logged today</div>
-    <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
-  `;
-}
-
-function renderWarmup() {
-  const banner = document.getElementById('warmup-banner');
-  const { logged } = getTodayProgress();
-  const show = state.warmupDismissed !== todayStr() && logged === 0;
-  banner.style.display = show ? 'flex' : 'none';
-}
-
-function renderExercises() {
-  document.getElementById('exercise-list').innerHTML =
-    ROUTINE[activeDay].map(ex => buildCard(ex.name, ex)).join('');
-}
-
-function buildCard(name, def) {
-  const expanded     = activeCard === name;
-  const increase     = shouldIncreaseWeight(name);
-  const hasTodaySesh = !!getTodaySession(name);
-  const lastText     = formatLastSession(name);
-  const targetText   = formatTarget(def);
-  const sets         = cardSets[name] ?? [];
-  const savedNote    = state.notes?.[name] ?? '';
-
-  const repHint = def.repsMin
-    ? (def.repsMin === def.repsMax ? `${def.repsMin}` : `${def.repsMin}–${def.repsMax}`)
-    : 'reps';
-
-  const statusBadge = increase
-    ? `<span class="increase-badge">↑ Go up!</span>`
-    : hasTodaySesh
-      ? `<span class="done-badge">✓ Done</span>`
-      : '';
-
-  const bannerHtml = expanded && increase
-    ? `<div class="increase-banner">🏆 You hit ${def.repsMax} reps on every set last session — increase the weight!</div>`
-    : '';
-
-  const setsHtml = sets.map((set, i) => `
-    <div class="set-row${set.done ? ' done' : ''}" data-idx="${i}">
-      <span class="set-num">S${i + 1}</span>
-      <input type="number" class="weight-input" inputmode="decimal"
-             placeholder="lbs" value="${set.weight}"
-             data-field="weight" data-idx="${i}">
-      <span class="sep">×</span>
-      <input type="number" class="reps-input" inputmode="numeric"
-             placeholder="${repHint}" value="${set.reps}"
-             data-field="reps" data-idx="${i}">
-      <button class="done-btn${set.done ? ' checked' : ''}" data-action="done" data-idx="${i}">✓</button>
-      <button class="remove-set-btn" data-action="remove-set" data-idx="${i}">×</button>
+// ── Duration ──────────────────────────────────────────────────────────────────
+function durationHTML() {
+  const icon = session.loc === 'gym' ? '🏋 Gym' : '🏠 Home';
+  return `
+<div class="screen dur">
+  <div class="scr-hd">
+    <button class="back-btn" data-a="back">←</button>
+    <div class="scr-ttl">${icon}</div>
+  </div>
+  <div class="dur-body">
+    <div class="dur-label">How long do you have?</div>
+    <div class="dur-opts">
+      <button class="dur-btn" data-a="duration" data-v="20-30">
+        <div class="dur-time">20–30</div>
+        <div class="dur-unit">minutes</div>
+        <div class="dur-detail">4 muscle groups + cardio warmup</div>
+      </button>
+      <button class="dur-btn" data-a="duration" data-v="45-60">
+        <div class="dur-time">45–60</div>
+        <div class="dur-unit">minutes</div>
+        <div class="dur-detail">Full body · all 12 muscle groups + cardio</div>
+      </button>
     </div>
-  `).join('');
+  </div>
+</div>`;
+}
 
-  const alts = getAlternatives(name);
-  const altsHtml = alts.length ? `
-    <div class="card-section">
-      <div class="section-label">Alternatives to try</div>
-      <div class="alts-list">
-        ${alts.map(a => `<div class="alt-item">${escHtml(a)}</div>`).join('')}
-      </div>
-    </div>` : '';
+// ── Workout ───────────────────────────────────────────────────────────────────
+function workoutHTML() {
+  const locLabel  = session.loc === 'gym' ? '🏋 Gym' : '🏠 Home';
+  const allGroups = Object.keys(DB);
+  const active    = new Set(session.exercises.map(e => e.group));
+  const avail     = allGroups.filter(g => !active.has(g));
 
-  const notesHtml = `
-    <div class="card-section">
-      <div class="section-label">Notes for next session</div>
-      <textarea class="notes-input" placeholder="e.g. felt too easy, try +5 lbs · watch elbow flare on press…"
-                data-action="notes">${escHtml(savedNote)}</textarea>
-    </div>`;
+  const cardioCard = `
+<div class="card cardio-card">
+  <div class="card-hd">
+    <div class="card-lft">
+      <span class="gpill cardio-pill">Cardio Warmup</span>
+      <div class="ex-name">${session.cardio}</div>
+    </div>
+  </div>
+  <div class="cardio-note">5–10 min to warm up</div>
+</div>`;
 
-  const bodyHtml = expanded ? `
-    <div class="card-body">
-      ${bannerHtml}
-      <div class="sets-list">${setsHtml}</div>
-      <button class="add-set-btn" data-action="add-set">+ Add Set</button>
-      <button class="save-btn" data-action="save">Save Session</button>
-      ${notesHtml}
-      ${altsHtml}
-    </div>` : '';
+  const exCards = session.exercises.map((ex, ei) => {
+    const setsHTML = ex.sets.map((s, si) => `
+<div class="set-row" data-ei="${ei}" data-si="${si}">
+  <span class="set-n">${si + 1}</span>
+  <input class="inp inp-w" type="number" inputmode="decimal"
+         placeholder="lbs" value="${esc(s.weight)}">
+  <span class="set-x">×</span>
+  <input class="inp inp-r" type="number" inputmode="numeric"
+         placeholder="reps" value="${esc(s.reps)}">
+  <button class="rm-set-btn" data-a="rm-set" data-ei="${ei}" data-si="${si}">×</button>
+</div>`).join('');
+
+    return `
+<div class="card" data-ei="${ei}">
+  <div class="card-hd">
+    <div class="card-lft">
+      <span class="gpill">${LABELS[ex.group]}</span>
+      <div class="ex-name">${esc(ex.name)}</div>
+    </div>
+    <div class="card-acts">
+      <button class="swap-btn" data-a="swap" data-ei="${ei}" title="Swap exercise">↻</button>
+      <button class="rm-btn"   data-a="remove" data-ei="${ei}" title="Remove">✕</button>
+    </div>
+  </div>
+  <div class="sets-wrap">${setsHTML}</div>
+  <button class="add-set-btn" data-a="add-set" data-ei="${ei}">+ set</button>
+</div>`;
+  }).join('');
+
+  const addSec = avail.length ? `
+<div class="add-grp-sec">
+  <div class="add-grp-lbl">Add muscle group</div>
+  <div class="add-grp-pills">
+    ${avail.map(g => `<button class="add-pill" data-a="add-group" data-g="${g}">${LABELS[g]}</button>`).join('')}
+  </div>
+</div>` : '';
 
   return `
-    <div class="exercise-card${expanded ? ' expanded' : ''}${hasTodaySesh && !expanded ? ' logged' : ''}"
-         data-name="${escHtml(name)}">
-      <div class="card-header" data-action="toggle">
-        <div class="card-info">
-          <div class="card-name">${escHtml(name)}</div>
-          <div class="card-sub">
-            <span class="target-text">${targetText}</span>
-            ${lastText ? `<span class="last-text">${escHtml(lastText)}</span>` : ''}
-          </div>
-        </div>
-        <div class="card-right">
-          ${statusBadge}
-          <button class="menu-btn" data-action="menu">⋮</button>
-          <span class="chevron">${expanded ? '▲' : '▼'}</span>
-        </div>
+<div class="screen wkt">
+  <div class="scr-hd">
+    <button class="back-btn" data-a="back">←</button>
+    <div class="scr-ttl">${locLabel} · ${session.dur} min</div>
+  </div>
+  <div class="wkt-list">
+    ${cardioCard}
+    ${exCards}
+    ${addSec}
+    <div class="finish-wrap">
+      <button class="finish-btn" data-a="finish">Finish Workout →</button>
+    </div>
+  </div>
+</div>`;
+}
+
+// ── Review ────────────────────────────────────────────────────────────────────
+function reviewHTML() {
+  const r = session.rating || 0;
+  const hints = ['Tap a star to rate', 'Light / warmup feel', 'Steady, good session', 'Hard, pushed to the limit'];
+  const locLabel = session.loc === 'gym' ? 'Gym' : 'Home';
+  return `
+<div class="screen review">
+  <div class="scr-hd">
+    <button class="back-btn" data-a="back">←</button>
+    <div class="scr-ttl">Finish Up</div>
+  </div>
+  <div class="review-body">
+    <div class="review-sum">
+      <div class="review-loc">${locLabel} · ${session.dur} min</div>
+      <div class="review-ct">${session.exercises.length} exercise${session.exercises.length !== 1 ? 's' : ''} + cardio</div>
+    </div>
+    <div class="rating-sec">
+      <div class="rating-lbl">How was your session?</div>
+      <div class="stars-row">
+        <button class="star-btn${r >= 1 ? ' on' : ''}" data-a="rate" data-v="1">★</button>
+        <button class="star-btn${r >= 2 ? ' on' : ''}" data-a="rate" data-v="2">★</button>
+        <button class="star-btn${r >= 3 ? ' on' : ''}" data-a="rate" data-v="3">★</button>
       </div>
-      ${bodyHtml}
-    </div>`;
+      <div class="rating-hint">${hints[r]}</div>
+    </div>
+    <div class="notes-sec">
+      <label class="notes-lbl" for="wnotes">Notes (optional)</label>
+      <textarea id="wnotes" class="notes-ta" placeholder="How'd it go? Anything to note…">${esc(session.note || '')}</textarea>
+    </div>
+    <button class="save-btn${r === 0 ? ' off' : ''}" data-a="save"${r === 0 ? ' disabled' : ''}>
+      Save Workout
+    </button>
+  </div>
+</div>`;
 }
 
-function escHtml(str) {
-  return String(str)
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
-    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-}
+// ── History ───────────────────────────────────────────────────────────────────
+function historyHTML() {
+  const tabs = `
+<div class="hist-tabs">
+  <button class="tab-btn${hTab === 'workouts' ? ' on' : ''}" data-a="tab" data-v="workouts">Workouts</button>
+  <button class="tab-btn${hTab === 'muscle'   ? ' on' : ''}" data-a="tab" data-v="muscle">By Muscle</button>
+</div>`;
 
-// ─── Event Wiring ─────────────────────────────────────────────────────────────
+  let body = '';
 
-// Exercise list — clicks
-document.getElementById('exercise-list').addEventListener('click', e => {
-  const card = e.target.closest('.exercise-card');
-  if (!card) return;
-  const name   = card.dataset.name;
-  const action = e.target.closest('[data-action]')?.dataset.action;
-
-  if (action === 'toggle')     { toggleCard(name); return; }
-  if (action === 'menu')       { openMenu(e, name); return; }
-  if (action === 'add-set')    { addSet(name); return; }
-  if (action === 'save')       { saveSession(name); return; }
-  if (action === 'done')       { toggleDone(name, +e.target.dataset.idx); return; }
-  if (action === 'remove-set') { removeSet(name, +e.target.dataset.idx); return; }
-});
-
-// Exercise list — inputs
-document.getElementById('exercise-list').addEventListener('input', e => {
-  const input = e.target;
-  const card  = input.closest('.exercise-card');
-  if (!card) return;
-  const name = card.dataset.name;
-
-  // Set weight / reps
-  if (input.dataset.field) {
-    const idx = parseInt(input.dataset.idx, 10);
-    if (!isNaN(idx) && cardSets[name]) {
-      cardSets[name][idx][input.dataset.field] =
-        input.value === '' ? '' : Number(input.value);
-    }
-    return;
-  }
-
-  // Notes — debounced save (no re-render, focus preserved)
-  if (input.dataset.action === 'notes') {
-    if (!state.notes) state.notes = {};
-    state.notes[name] = input.value;
-    clearTimeout(notesTimer);
-    notesTimer = setTimeout(persist, 600);
-  }
-});
-
-// Day switch button (attached once to static element)
-document.getElementById('day-switch-btn').addEventListener('click', switchDay);
-
-// Warm-up dismiss
-document.getElementById('warmup-dismiss-btn').addEventListener('click', () => {
-  state.warmupDismissed = todayStr();
-  persist();
-  document.getElementById('warmup-banner').style.display = 'none';
-});
-
-// Context menu
-document.getElementById('menu-history-btn').addEventListener('click', () => {
-  const name = menuTarget; closeMenu(); openHistory(name);
-});
-
-document.addEventListener('click', e => {
-  if (!e.target.closest('#context-menu') && !e.target.closest('.menu-btn')) closeMenu();
-});
-
-// Overlay / modal close
-document.getElementById('overlay').addEventListener('click', closeModal);
-document.getElementById('history-modal-close').addEventListener('click', closeModal);
-
-// ─── Actions ─────────────────────────────────────────────────────────────────
-
-function toggleCard(name) {
-  if (activeCard === name) {
-    activeCard = null;
-  } else {
-    activeCard = name;
-    if (!cardSets[name]) cardSets[name] = getInitialSets(name);
-  }
-  render();
-}
-
-function addSet(name) {
-  if (!cardSets[name]) return;
-  const last = cardSets[name].at(-1);
-  cardSets[name].push({ weight: last?.weight ?? '', reps: '', done: false });
-  renderExercises();
-}
-
-function removeSet(name, idx) {
-  if (!cardSets[name] || cardSets[name].length <= 1) return;
-  cardSets[name].splice(idx, 1);
-  renderExercises();
-}
-
-function toggleDone(name, idx) {
-  if (!cardSets[name]) return;
-  cardSets[name][idx].done = !cardSets[name][idx].done;
-  renderExercises();
-}
-
-function saveSession(name) {
-  const sets = (cardSets[name] ?? [])
-    .filter(s => s.weight !== '' || s.reps !== '')
-    .map(s => ({ weight: Number(s.weight) || 0, reps: Number(s.reps) || 0 }));
-
-  if (!sets.length) { showToast('Add at least one set first'); return; }
-
-  if (!state.history[name]) state.history[name] = { sessions: [] };
-  const today = todayStr();
-  state.history[name].sessions = state.history[name].sessions.filter(s => s.date !== today);
-  state.history[name].sessions.push({ date: today, day: activeDay, sets });
-  if (state.history[name].sessions.length > 60) {
-    state.history[name].sessions = state.history[name].sessions.slice(-60);
-  }
-
-  recordDayIfNeeded();
-  persist();
-  delete cardSets[name];
-  activeCard = null;
-
-  const def      = getDef(name);
-  const justHit  = def?.repsMax && sets.every(s => s.reps >= def.repsMax);
-  showToast(justHit ? '↑ Increase weight next time!' : 'Saved ✓');
-  render();
-}
-
-// ─── Context Menu ─────────────────────────────────────────────────────────────
-
-function openMenu(e, name) {
-  e.stopPropagation();
-  menuTarget = name;
-  const menu = document.getElementById('context-menu');
-  const rect = e.target.closest('.menu-btn').getBoundingClientRect();
-  menu.style.display = 'block';
-  menu.style.top   = (rect.bottom + window.scrollY + 6) + 'px';
-  menu.style.right = Math.max(8, window.innerWidth - rect.right) + 'px';
-}
-
-function closeMenu() {
-  document.getElementById('context-menu').style.display = 'none';
-}
-
-// ─── History Modal ────────────────────────────────────────────────────────────
-
-function openHistory(name) {
-  const def      = getDef(name);
-  const sessions = state.history[name]?.sessions ?? [];
-  const note     = state.notes?.[name];
-  document.getElementById('history-title').textContent = name;
-
-  const body = document.getElementById('history-body');
-
-  const noteHtml = note
-    ? `<div class="history-note" style="margin-bottom:18px">📝 ${escHtml(note)}</div>` : '';
-
-  if (!sessions.length) {
-    body.innerHTML = noteHtml + '<p class="no-history">No sessions recorded yet.</p>';
-  } else {
-    const sessionsHtml = sessions.slice().reverse().map(s => {
-      const d = new Date(s.date + 'T12:00:00').toLocaleDateString('en-US', {
-        weekday: 'short', month: 'short', day: 'numeric'
-      });
-      const allMax = def?.repsMax && s.sets.every(set => set.reps >= def.repsMax);
-      const setsHtml = s.sets.map((set, i) =>
-        `<div class="history-set">Set ${i + 1}: ${set.weight} lbs × ${set.reps} reps</div>`
-      ).join('');
-      const increaseHtml = allMax
-        ? `<div class="history-increase">↑ All sets hit max — increase weight</div>` : '';
+  if (hTab === 'workouts') {
+    const logs = [...state.workoutLog].reverse();
+    body = logs.length ? logs.map(w => {
+      const locLabel = w.loc === 'gym' ? 'Gym' : 'Home';
       return `
-        <div class="history-session">
-          <div class="history-date">Day ${s.day ?? '?'} · ${d}</div>
-          ${setsHtml}
-          ${increaseHtml}
-        </div>`;
-    }).join('');
-    body.innerHTML = noteHtml + sessionsHtml;
+<div class="log-card">
+  <div class="log-hd">
+    <div class="log-date">${fmtDate(w.date)}</div>
+    <div class="log-meta">
+      <span class="log-tag">${locLabel}</span>
+      <span class="log-tag">${w.dur} min</span>
+      <span class="log-stars">${starStr(w.rating)}</span>
+    </div>
+  </div>
+  ${w.cardio ? `<div class="log-cardio">⚡ ${esc(w.cardio)}</div>` : ''}
+  <div class="log-exs">
+    ${(w.exercises || []).map(ex => `
+<div class="log-ex">
+  <span class="log-grp">${LABELS[ex.group] || ex.group}</span>
+  <span class="log-exn">${esc(ex.name)}</span>
+  <span class="log-sets-txt">${(ex.sets || []).map(s =>
+    `${s.weight ? s.weight + 'lb' : '—'} × ${s.reps}`).join(', ')}</span>
+</div>`).join('')}
+  </div>
+  ${w.note ? `<div class="log-note">"${esc(w.note)}"</div>` : ''}
+</div>`;
+    }).join('') : '<div class="empty">No workouts logged yet.</div>';
+
+  } else {
+    // By Muscle
+    const pills = Object.keys(DB).map(g =>
+      `<button class="mpill${hMuscle === g ? ' on' : ''}" data-a="sel-muscle" data-g="${g}">${LABELS[g]}</button>`
+    ).join('');
+
+    let mContent = '<div class="empty">Select a muscle group above.</div>';
+    if (hMuscle) {
+      const allEx = [...new Set([...DB[hMuscle].gym, ...DB[hMuscle].home])];
+      const items = allEx.map(name => {
+        const h = state.history[name];
+        if (!h || !h.sessions || !h.sessions.length) return null;
+        const sessions = [...h.sessions].reverse();
+        return `
+<div class="mex-card">
+  <div class="mex-name">${esc(name)}</div>
+  <div class="mex-sessions">
+    ${sessions.map(s => `
+<div class="mex-sess">
+  <span class="mex-date">${fmtDate(s.date)}</span>
+  <span class="mex-stars">${starStr(s.rating)}</span>
+  <span class="mex-sets">${(s.sets || []).map(st =>
+    `${st.weight ? st.weight + 'lb' : '—'} × ${st.reps}`).join(', ')}</span>
+</div>`).join('')}
+  </div>
+</div>`;
+      }).filter(Boolean).join('');
+      mContent = items || '<div class="empty">No history for this group yet.</div>';
+    }
+
+    body = `<div class="mpills">${pills}</div><div class="mhist">${mContent}</div>`;
   }
 
-  document.getElementById('history-modal').classList.add('open');
-  document.getElementById('overlay').classList.add('open');
+  return `
+<div class="screen hist">
+  <div class="scr-hd">
+    <button class="back-btn" data-a="back">←</button>
+    <div class="scr-ttl">History</div>
+  </div>
+  ${tabs}
+  <div class="hist-body">${body}</div>
+</div>`;
 }
 
-function closeModal() {
-  document.getElementById('history-modal').classList.remove('open');
-  document.getElementById('overlay').classList.remove('open');
+// ─── HTML Escape ──────────────────────────────────────────────────────────────
+
+function esc(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-// ─── Toast ────────────────────────────────────────────────────────────────────
+// ─── Event Handling ───────────────────────────────────────────────────────────
 
-let toastTimer = null;
+function handleClick(e) {
+  const el = e.target.closest('[data-a]');
+  if (!el) return;
+  const a = el.dataset.a;
+  const v = el.dataset.v;
 
-function showToast(msg) {
-  const t = document.getElementById('toast');
-  t.textContent = msg;
-  t.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+  switch (a) {
+
+    case 'location':
+      session = { loc: v, dur: null, cardio: null, exercises: [], rating: 0, note: '' };
+      screen = 'duration';
+      render();
+      break;
+
+    case 'duration': {
+      const built = buildRoutine(session.loc, v);
+      session = built;
+      persist(); // save rotation state
+      screen = 'workout';
+      render();
+      break;
+    }
+
+    case 'back':
+      handleBack();
+      break;
+
+    case 'swap': {
+      readDOM();
+      const ei  = +el.dataset.ei;
+      const ex  = session.exercises[ei];
+      const pool = DB[ex.group][session.loc];
+      const key  = `${ex.group}_${session.loc}`;
+      const next = (ex.poolIdx + 1) % pool.length;
+      state.exerciseIndex[key] = (next + 1) % pool.length;
+      const newName = pool[next];
+      session.exercises[ei] = { group: ex.group, name: newName, poolIdx: next, sets: defaultSets(newName) };
+      render();
+      break;
+    }
+
+    case 'remove':
+      readDOM();
+      session.exercises.splice(+el.dataset.ei, 1);
+      render();
+      break;
+
+    case 'add-set': {
+      readDOM();
+      const ei  = +el.dataset.ei;
+      const ex  = session.exercises[ei];
+      const last = ex.sets[ex.sets.length - 1] || { weight: '', reps: '10' };
+      ex.sets.push({ weight: last.weight, reps: last.reps });
+      render();
+      break;
+    }
+
+    case 'rm-set': {
+      readDOM();
+      const ei = +el.dataset.ei, si = +el.dataset.si;
+      if (session.exercises[ei].sets.length <= 1) { toast('At least one set required'); return; }
+      session.exercises[ei].sets.splice(si, 1);
+      render();
+      break;
+    }
+
+    case 'add-group': {
+      readDOM();
+      const g = el.dataset.g;
+      const { name, poolIdx } = nextExercise(g, session.loc);
+      persist();
+      session.exercises.push({ group: g, name, poolIdx, sets: defaultSets(name) });
+      render();
+      // Scroll new card into view
+      setTimeout(() => {
+        const cards = document.querySelectorAll('.card:not(.cardio-card)');
+        if (cards.length) cards[cards.length - 1].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 60);
+      break;
+    }
+
+    case 'finish':
+      readDOM();
+      screen = 'review';
+      render();
+      break;
+
+    case 'rate': {
+      // Save notes before re-render
+      const ta = document.getElementById('wnotes');
+      if (ta) session.note = ta.value;
+      session.rating = +v;
+      render();
+      break;
+    }
+
+    case 'save': {
+      if (!session || !session.rating) return;
+      const ta = document.getElementById('wnotes');
+      session.note = ta ? ta.value : '';
+      saveWorkout();
+      break;
+    }
+
+    case 'history':
+      hTab = 'workouts';
+      hMuscle = null;
+      screen = 'history';
+      render();
+      break;
+
+    case 'tab':
+      hTab = v;
+      render();
+      break;
+
+    case 'sel-muscle':
+      hMuscle = el.dataset.g;
+      render();
+      break;
+  }
+}
+
+function handleBack() {
+  switch (screen) {
+    case 'duration':
+      screen = 'home';
+      session = null;
+      render();
+      break;
+    case 'workout':
+      if (!confirm('Go back? Your current workout will be lost.')) return;
+      screen = 'home';
+      session = null;
+      render();
+      break;
+    case 'review':
+      screen = 'workout';
+      render();
+      break;
+    case 'history':
+      screen = 'home';
+      render();
+      break;
+  }
+}
+
+// ─── Save Workout ─────────────────────────────────────────────────────────────
+
+function saveWorkout() {
+  const ts = isoNow();
+
+  // Update per-exercise history
+  session.exercises.forEach(ex => {
+    if (!state.history[ex.name]) state.history[ex.name] = { sessions: [] };
+    state.history[ex.name].sessions.push({
+      date:   ts,
+      sets:   ex.sets,
+      rating: session.rating,
+      note:   session.note
+    });
+  });
+
+  // Append workout log entry
+  state.workoutLog.push({
+    date:      ts,
+    loc:       session.loc,
+    dur:       session.dur,
+    cardio:    session.cardio,
+    exercises: session.exercises.map(ex => ({
+      group: ex.group,
+      name:  ex.name,
+      sets:  ex.sets
+    })),
+    rating: session.rating,
+    note:   session.note
+  });
+
+  persist();
+  toast('Workout saved!');
+  session = null;
+  screen  = 'home';
+  render();
 }
 
 // ─── Init ─────────────────────────────────────────────────────────────────────
 
-document.getElementById('header-date').textContent = new Date().toLocaleDateString('en-US', {
-  weekday: 'long', month: 'short', day: 'numeric'
-});
-
-(async () => {
-  // 1. Render immediately from localStorage — instant, no flash
-  state     = loadState();
-  activeDay = computeActiveDay();
+function init() {
+  loadLocal();
+  document.getElementById('app').addEventListener('click', handleClick);
   render();
+  pullAPI();
+}
 
-  // 2. Fetch authoritative state from Upstash in the background
-  try {
-    const res = await fetch('/api/data', { cache: 'no-store' });
-    if (res.ok) {
-      const { data } = await res.json();
-      if (data && JSON.stringify(data) !== JSON.stringify(state)) {
-        // Server has newer/different data — update and re-render silently
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-        state     = data;
-        activeDay = computeActiveDay();
-        render();
-      }
-    }
-  } catch (_) {
-    // Offline or Vercel cold-start — localStorage state already rendered, nothing to do
-  }
-})();
+init();
