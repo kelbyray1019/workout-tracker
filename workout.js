@@ -201,10 +201,10 @@ function buildRoutine(loc, dur) {
 
   const exercises = groups.map(g => {
     const { name, poolIdx } = nextExercise(g, loc);
-    return { group: g, name, poolIdx, sets: defaultSets(name) };
+    return { group: g, name, poolIdx, sets: defaultSets(name), rating: 0, note: '' };
   });
 
-  return { loc, dur, cardio: cp[ci], exercises, rating: 0, note: '' };
+  return { loc, dur, cardio: cp[ci], exercises };
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -238,6 +238,8 @@ function readDOM() {
       weight: r.querySelector('.inp-w').value,
       reps:   r.querySelector('.inp-r').value || '10'
     }));
+    const notesEl = document.querySelector(`.card-notes-ta[data-ei="${ei}"]`);
+    if (notesEl) ex.note = notesEl.value;
   });
 }
 
@@ -338,7 +340,9 @@ function workoutHTML() {
   <div class="cardio-note">5–10 min to warm up</div>
 </div>`;
 
+  const rHints = ['', 'Light / easy', 'Good session', 'Hard / maxed out'];
   const exCards = session.exercises.map((ex, ei) => {
+    const r = ex.rating || 0;
     const setsHTML = ex.sets.map((s, si) => `
 <div class="set-row" data-ei="${ei}" data-si="${si}">
   <span class="set-n">${si + 1}</span>
@@ -364,6 +368,15 @@ function workoutHTML() {
   </div>
   <div class="sets-wrap">${setsHTML}</div>
   <button class="add-set-btn" data-a="add-set" data-ei="${ei}">+ set</button>
+  <div class="card-rating">
+    <div class="card-rating-row">
+      <button class="card-star${r >= 1 ? ' on' : ''}" data-a="ex-rate" data-ei="${ei}" data-v="1">★</button>
+      <button class="card-star${r >= 2 ? ' on' : ''}" data-a="ex-rate" data-ei="${ei}" data-v="2">★</button>
+      <button class="card-star${r >= 3 ? ' on' : ''}" data-a="ex-rate" data-ei="${ei}" data-v="3">★</button>
+      ${r ? `<span class="card-rating-hint">${rHints[r]}</span>` : '<span class="card-rating-hint">Rate this exercise</span>'}
+    </div>
+    <textarea class="card-notes-ta" data-ei="${ei}" placeholder="Notes (optional)…">${esc(ex.note || '')}</textarea>
+  </div>
 </div>`;
   }).join('');
 
@@ -394,9 +407,8 @@ function workoutHTML() {
 
 // ── Review ────────────────────────────────────────────────────────────────────
 function reviewHTML() {
-  const r = session.rating || 0;
-  const hints = ['Tap a star to rate', 'Light / warmup feel', 'Steady, good session', 'Hard, pushed to the limit'];
   const locLabel = session.loc === 'gym' ? 'Gym' : 'Home';
+  const n = session.exercises.length;
   return `
 <div class="screen review">
   <div class="scr-hd">
@@ -406,24 +418,9 @@ function reviewHTML() {
   <div class="review-body">
     <div class="review-sum">
       <div class="review-loc">${locLabel} · ${session.dur} min</div>
-      <div class="review-ct">${session.exercises.length} exercise${session.exercises.length !== 1 ? 's' : ''} + cardio</div>
+      <div class="review-ct">${n} exercise${n !== 1 ? 's' : ''} logged</div>
     </div>
-    <div class="rating-sec">
-      <div class="rating-lbl">How was your session?</div>
-      <div class="stars-row">
-        <button class="star-btn${r >= 1 ? ' on' : ''}" data-a="rate" data-v="1">★</button>
-        <button class="star-btn${r >= 2 ? ' on' : ''}" data-a="rate" data-v="2">★</button>
-        <button class="star-btn${r >= 3 ? ' on' : ''}" data-a="rate" data-v="3">★</button>
-      </div>
-      <div class="rating-hint">${hints[r]}</div>
-    </div>
-    <div class="notes-sec">
-      <label class="notes-lbl" for="wnotes">Notes (optional)</label>
-      <textarea id="wnotes" class="notes-ta" placeholder="How'd it go? Anything to note…">${esc(session.note || '')}</textarea>
-    </div>
-    <button class="save-btn${r === 0 ? ' off' : ''}" data-a="save"${r === 0 ? ' disabled' : ''}>
-      Save Workout
-    </button>
+    <button class="save-btn" data-a="save">Save Workout</button>
   </div>
 </div>`;
 }
@@ -458,11 +455,12 @@ function historyHTML() {
 <div class="log-ex">
   <span class="log-grp">${LABELS[ex.group] || ex.group}</span>
   <span class="log-exn">${esc(ex.name)}</span>
+  ${ex.rating ? `<span class="log-stars">${starStr(ex.rating)}</span>` : ''}
   <span class="log-sets-txt">${(ex.sets || []).map(s =>
     `${s.weight ? s.weight + 'lb' : '—'} × ${s.reps}`).join(', ')}</span>
+  ${ex.note ? `<div class="log-note">"${esc(ex.note)}"</div>` : ''}
 </div>`).join('')}
   </div>
-  ${w.note ? `<div class="log-note">"${esc(w.note)}"</div>` : ''}
 </div>`;
     }).join('') : '<div class="empty">No workouts logged yet.</div>';
 
@@ -556,7 +554,7 @@ function handleClick(e) {
       const next = (ex.poolIdx + 1) % pool.length;
       state.exerciseIndex[key] = (next + 1) % pool.length;
       const newName = pool[next];
-      session.exercises[ei] = { group: ex.group, name: newName, poolIdx: next, sets: defaultSets(newName) };
+      session.exercises[ei] = { group: ex.group, name: newName, poolIdx: next, sets: defaultSets(newName), rating: 0, note: '' };
       render();
       break;
     }
@@ -591,7 +589,7 @@ function handleClick(e) {
       const g = el.dataset.g;
       const { name, poolIdx } = nextExercise(g, session.loc);
       persist();
-      session.exercises.push({ group: g, name, poolIdx, sets: defaultSets(name) });
+      session.exercises.push({ group: g, name, poolIdx, sets: defaultSets(name), rating: 0, note: '' });
       render();
       // Scroll new card into view
       setTimeout(() => {
@@ -607,19 +605,15 @@ function handleClick(e) {
       render();
       break;
 
-    case 'rate': {
-      // Save notes before re-render
-      const ta = document.getElementById('wnotes');
-      if (ta) session.note = ta.value;
-      session.rating = +v;
+    case 'ex-rate': {
+      readDOM();
+      session.exercises[+el.dataset.ei].rating = +v;
       render();
       break;
     }
 
     case 'save': {
-      if (!session || !session.rating) return;
-      const ta = document.getElementById('wnotes');
-      session.note = ta ? ta.value : '';
+      if (!session) return;
       saveWorkout();
       break;
     }
@@ -672,14 +666,14 @@ function handleBack() {
 function saveWorkout() {
   const ts = isoNow();
 
-  // Update per-exercise history
+  // Update per-exercise history (rating and note stored per exercise)
   session.exercises.forEach(ex => {
     if (!state.history[ex.name]) state.history[ex.name] = { sessions: [] };
     state.history[ex.name].sessions.push({
       date:   ts,
       sets:   ex.sets,
-      rating: session.rating,
-      note:   session.note
+      rating: ex.rating || 0,
+      note:   ex.note || ''
     });
   });
 
@@ -690,12 +684,12 @@ function saveWorkout() {
     dur:       session.dur,
     cardio:    session.cardio,
     exercises: session.exercises.map(ex => ({
-      group: ex.group,
-      name:  ex.name,
-      sets:  ex.sets
-    })),
-    rating: session.rating,
-    note:   session.note
+      group:  ex.group,
+      name:   ex.name,
+      sets:   ex.sets,
+      rating: ex.rating || 0,
+      note:   ex.note || ''
+    }))
   });
 
   // Advance group offset by 7 so next long routine starts on a fresh slice

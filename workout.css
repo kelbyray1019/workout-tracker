@@ -500,7 +500,7 @@ body {
   padding: 24px 20px;
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 24px;
   flex: 1;
 }
 
@@ -846,6 +846,59 @@ body {
   font-size: 13px;
   color: var(--text);
 }
+
+/* ─── Per-Card Rating & Notes ────────────────────────────────────────────────── */
+.card-rating {
+  padding: 10px 14px 14px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.card-rating-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.card-star {
+  background: none;
+  border: none;
+  font-size: 28px;
+  cursor: pointer;
+  color: var(--dim);
+  line-height: 1;
+  padding: 0 3px;
+  transition: color 0.12s, transform 0.1s;
+}
+.card-star.on { color: var(--accent); }
+.card-star:active { transform: scale(0.88); }
+
+.card-rating-hint {
+  font-family: 'Barlow', sans-serif;
+  font-size: 12px;
+  color: var(--muted);
+  margin-left: 6px;
+}
+
+.card-notes-ta {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-family: 'Barlow', sans-serif;
+  font-size: 13px;
+  padding: 9px 12px;
+  resize: none;
+  height: 60px;
+  outline: none;
+  transition: border-color 0.15s;
+  -webkit-appearance: none;
+}
+.card-notes-ta:focus { border-color: var(--accent); }
+.card-notes-ta::placeholder { color: var(--dim); }
 
 /* ─── Toast ──────────────────────────────────────────────────────────────────── */
 .toast {
