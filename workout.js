@@ -77,7 +77,8 @@ let state = {
   history: {},       // { [exerciseName]: { sessions: [{date, sets, rating, note}] } }
   workoutLog: [],    // [{date, loc, dur, cardio, exercises, rating, note}]
   cardioIndex: { gym: 0, home: 0 },
-  exerciseIndex: {}  // { [group_loc]: nextIndex }
+  exerciseIndex: {}, // { [group_loc]: nextIndex }
+  groupOffset: 0     // rotates by 7 each long workout so all 12 groups cycle over time
 };
 
 let screen   = 'home';
@@ -184,7 +185,15 @@ function nextExercise(group, loc) {
 }
 
 function buildRoutine(loc, dur) {
-  const groups = dur === '20-30' ? ROUTINE_SHORT : ROUTINE_LONG;
+  let groups;
+  if (dur === '20-30') {
+    groups = ROUTINE_SHORT;
+  } else {
+    // Pick 7 of the 12 groups starting from the stored offset, wrapping around.
+    // This ensures full coverage: every ~2 sessions all 12 groups appear.
+    const offset = (state.groupOffset || 0) % ROUTINE_LONG.length;
+    groups = Array.from({ length: 7 }, (_, i) => ROUTINE_LONG[(offset + i) % ROUTINE_LONG.length]);
+  }
 
   const cp  = CARDIO[loc];
   const ci  = (state.cardioIndex[loc] || 0) % cp.length;
@@ -688,6 +697,11 @@ function saveWorkout() {
     rating: session.rating,
     note:   session.note
   });
+
+  // Advance group offset by 7 so next long routine starts on a fresh slice
+  if (session.dur !== '20-30') {
+    state.groupOffset = ((state.groupOffset || 0) + 7) % ROUTINE_LONG.length;
+  }
 
   persist();
   toast('Workout saved!');
