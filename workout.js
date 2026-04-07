@@ -58,8 +58,27 @@ const CARDIO = {
   home: ['Jumping Jacks','High Knees','Bodyweight Squat Warm-Up','Marching in Place']
 };
 
-const ROUTINE_SHORT = ['quads','chest','lats','shoulders','abs'];
+const ROUTINE_SHORT = ['quads','chest','upperBack','shoulders','biceps'];
 const ROUTINE_LONG  = ['quads','hamstrings','chest','lats','upperBack','shoulders','biceps','triceps','hips','abs','lowerBack','calves'];
+
+// Compound-first ordering applied after group selection
+const COMPOUND_ORDER = ['quads','hamstrings','lats','upperBack','chest','shoulders','triceps','biceps','hips','abs','lowerBack','calves'];
+
+// Rep ranges by muscle group — used as default when no history exists
+const REP_RANGES = {
+  quads:      { min: 12, max: 20 },
+  hamstrings: { min: 12, max: 20 },
+  chest:      { min: 8,  max: 12 },
+  lats:       { min: 8,  max: 12 },
+  upperBack:  { min: 8,  max: 12 },
+  lowerBack:  { min: 8,  max: 12 },
+  shoulders:  { min: 10, max: 15 },
+  biceps:     { min: 12, max: 15 },
+  triceps:    { min: 12, max: 15 },
+  hips:       { min: 15, max: 20 },
+  abs:        { min: 15, max: 20 },
+  calves:     { min: 15, max: 20 },
+};
 
 const LABELS = {
   chest:'Chest', biceps:'Biceps', triceps:'Triceps', lats:'Lats',
@@ -166,13 +185,14 @@ function lastSess(name) {
   return (h && h.sessions && h.sessions.length) ? h.sessions[h.sessions.length - 1] : null;
 }
 
-function defaultSets(name) {
-  const prev = lastSess(name);
-  if (!prev || !prev.sets || !prev.sets.length) return [{ weight: '', reps: '10' }];
+function defaultSets(name, group) {
+  const prev  = lastSess(name);
+  const range = REP_RANGES[group] || { min: 10, max: 12 };
+  if (!prev || !prev.sets || !prev.sets.length) return [{ weight: '', reps: String(range.min) }];
   const bump = prev.rating === 3 ? 5 : 0;
   return prev.sets.map(s => ({
     weight: (s.weight !== '' && s.weight != null) ? String(+s.weight + bump) : '',
-    reps:   String(s.reps || 10)
+    reps:   String(s.reps || range.min)
   }));
 }
 
@@ -201,7 +221,14 @@ function buildRoutine(loc, dur) {
 
   const exercises = groups.map(g => {
     const { name, poolIdx } = nextExercise(g, loc);
-    return { group: g, name, poolIdx, sets: defaultSets(name), rating: 0, note: '' };
+    return { group: g, name, poolIdx, sets: defaultSets(name, g), rating: 0, note: '' };
+  });
+
+  // Sort: compounds first, isolations last, per COMPOUND_ORDER
+  exercises.sort((a, b) => {
+    const ai = COMPOUND_ORDER.indexOf(a.group);
+    const bi = COMPOUND_ORDER.indexOf(b.group);
+    return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
   });
 
   return { loc, dur, cardio: cp[ci], exercises };
@@ -352,6 +379,10 @@ function workoutHTML() {
   <button class="rm-set-btn" data-a="rm-set" data-ei="${ei}" data-si="${si}">×</button>
 </div>`).join('');
 
+    const warmup = ei === 0
+      ? `<div class="warmup-reminder">Start with 1 warm-up set at ~50% weight before your working sets.</div>`
+      : '';
+
     return `
 <div class="card" data-ei="${ei}">
   <div class="card-hd">
@@ -364,6 +395,7 @@ function workoutHTML() {
       <button class="rm-btn"   data-a="remove" data-ei="${ei}" title="Remove">✕</button>
     </div>
   </div>
+  ${warmup}
   <div class="sets-wrap">${setsHTML}</div>
   <button class="add-set-btn" data-a="add-set" data-ei="${ei}">+ set</button>
   <div class="card-rating">
@@ -545,14 +577,25 @@ function handleClick(e) {
 
     case 'swap': {
       readDOM();
-      const ei  = +el.dataset.ei;
-      const ex  = session.exercises[ei];
+      const ei   = +el.dataset.ei;
+      const ex   = session.exercises[ei];
       const pool = DB[ex.group][session.loc];
       const key  = `${ex.group}_${session.loc}`;
-      const next = (ex.poolIdx + 1) % pool.length;
-      state.exerciseIndex[key] = (next + 1) % pool.length;
-      const newName = pool[next];
-      session.exercises[ei] = { group: ex.group, name: newName, poolIdx: next, sets: defaultSets(newName), rating: 0, note: '' };
+
+      // Pick least-recently-used exercise (oldest last-session date; never done = oldest)
+      let bestName = null, bestIdx = 0, bestDate = Infinity;
+      pool.forEach((candidate, idx) => {
+        if (candidate === ex.name) return; // skip current
+        const h = state.history[candidate];
+        const lastDate = (h && h.sessions && h.sessions.length)
+          ? new Date(h.sessions[h.sessions.length - 1].date).getTime()
+          : 0; // never done → treat as epoch (oldest)
+        if (lastDate < bestDate) { bestDate = lastDate; bestName = candidate; bestIdx = idx; }
+      });
+      if (!bestName) { bestName = pool[0]; bestIdx = 0; } // fallback: single-item pool
+
+      state.exerciseIndex[key] = (bestIdx + 1) % pool.length;
+      session.exercises[ei] = { group: ex.group, name: bestName, poolIdx: bestIdx, sets: defaultSets(bestName, ex.group), rating: 0, note: '' };
       render();
       break;
     }
@@ -587,7 +630,7 @@ function handleClick(e) {
       const g = el.dataset.g;
       const { name, poolIdx } = nextExercise(g, session.loc);
       persist();
-      session.exercises.push({ group: g, name, poolIdx, sets: defaultSets(name), rating: 0, note: '' });
+      session.exercises.push({ group: g, name, poolIdx, sets: defaultSets(name, g), rating: 0, note: '' });
       render();
       // Scroll new card into view
       setTimeout(() => {
